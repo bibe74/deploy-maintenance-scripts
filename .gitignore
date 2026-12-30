@@ -1,0 +1,6 @@
+# Local configuration (contains server names and possibly SQL passwords)
+config.json
+
+# Cloned third-party repositories (refreshed by scripts/Update-Repos.ps1)
+scripts-repos/*
+!scripts-repos/.gitkeep

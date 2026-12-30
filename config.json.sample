@@ -1,0 +1,66 @@
+{
+  "settings": {
+    "trustServerCertificate": false,
+    "queryTimeoutSeconds": 600
+  },
+  "repositories": [
+    {
+      "name": "MaintenanceSolution",
+      "url": "https://github.com/olahallengren/sql-server-maintenance-solution.git",
+      "folder": "sql-server-maintenance-solution",
+      "branch": null
+    },
+    {
+      "name": "FirstResponderKit",
+      "url": "https://github.com/BrentOzarULTD/SQL-Server-First-Responder-Kit.git",
+      "folder": "SQL-Server-First-Responder-Kit",
+      "branch": null
+    },
+    {
+      "name": "sp_WhoIsActive",
+      "url": "https://github.com/amachanic/sp_whoisactive.git",
+      "folder": "sp_whoisactive",
+      "branch": null
+    }
+  ],
+  "serverGroups": [
+    {
+      "name": "Production",
+      "credentialTarget": "SqlDeploy-Production",
+      "servers": [
+        { "name": "SQLPRD01", "version": 2019 },
+        { "name": "SQLPRD02\\INST1", "version": 2016, "database": "DBAdmin" },
+        { "name": "SQLPRD03,14330", "version": 2022 }
+      ]
+    },
+    {
+      "name": "Development",
+      "servers": [
+        { "name": "SQLDEV01", "version": 2014 },
+        {
+          "name": "SQLDEV02",
+          "version": 2017,
+          "username": "deploy_login",
+          "password": "CHANGE-ME"
+        }
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "repository": "MaintenanceSolution",
+      "path": "MaintenanceSolution.sql",
+      "minVersion": 2008
+    },
+    {
+      "repository": "FirstResponderKit",
+      "path": "Install-All-Scripts.sql",
+      "minVersion": 2016
+    },
+    {
+      "repository": "sp_WhoIsActive",
+      "path": "sp_WhoIsActive.sql",
+      "minVersion": 2008
+    }
+  ]
+}
