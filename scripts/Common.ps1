@@ -1,6 +1,7 @@
 # Shared helpers for Update-Repos.ps1 and Deploy-Scripts.ps1. Dot-source this file; it defines functions only.
 
 $script:DeployRepositoryRoot = Split-Path -Parent $PSScriptRoot
+$script:RuntimeAssembliesImported = $false
 
 function Get-OptionalProperty {
     param($InputObject, [string]$Name)
@@ -420,6 +421,18 @@ namespace DeployMaintenance
 '@
 }
 
+function Import-RuntimeAssemblies {
+    # The impersonated account usually cannot read the PowerShell install folder (e.g. the Microsoft Store
+    # package under WindowsApps), and SqlClient loads framework assemblies lazily, so a connection made
+    # while impersonating fails with "Could not load file or assembly ... Access is denied". Loading them
+    # beforehand, as the real user, avoids that. Windows PowerShell 5.1 loads from the GAC and needs nothing.
+    if ($PSVersionTable.PSEdition -ne 'Core' -or $script:RuntimeAssembliesImported) { return }
+    foreach ($file in Get-ChildItem -LiteralPath $PSHOME -Filter 'System*.dll') {
+        try { [void][System.Reflection.Assembly]::LoadFrom($file.FullName) } catch { Write-Verbose "Skipped $($file.Name): $($_.Exception.Message)" }
+    }
+    $script:RuntimeAssembliesImported = $true
+}
+
 function Invoke-WithNetOnlyCredential {
     <#
     .SYNOPSIS
@@ -436,6 +449,7 @@ function Invoke-WithNetOnlyCredential {
     )
 
     Initialize-NetOnlyLogonType
+    Import-RuntimeAssemblies
     $network = $Credential.GetNetworkCredential()
     $user = $network.UserName
     $domain = $network.Domain
@@ -460,5 +474,11 @@ function Invoke-WithNetOnlyCredential {
     }
     finally {
         if ($handle) { $handle.Dispose() } else { [DeployMaintenance.NetOnlyLogon]::Close($token) }
+        # Connection pools are keyed by the local identity, which a net-only logon does not change: drop the
+        # pooled connections so none authenticated as this account is reused outside this call.
+        foreach ($typeName in 'Microsoft.Data.SqlClient.SqlConnection', 'System.Data.SqlClient.SqlConnection') {
+            $type = $typeName -as [type]
+            if ($type) { $type::ClearAllPools() }
+        }
     }
 }

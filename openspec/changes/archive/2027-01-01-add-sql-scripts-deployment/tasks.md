@@ -3,7 +3,7 @@
 ## 1. Repository scaffolding and impersonation spike
 
 - [x] 1.1 Add `.gitignore` ignoring `config.json` and the contents of `scripts-repos/` (keeping `scripts-repos/.gitkeep`); verify with `git check-ignore -v config.json scripts-repos/foo` and that `config.json.sample` is not ignored
-- [ ] 1.2 Spike: using a scratch script (not committed), call `LogonUser` with `LOGON32_LOGON_NEW_CREDENTIALS` and run `Invoke-Sqlcmd` inside `WindowsIdentity.RunImpersonated` against a test instance as a different Windows account; verify `SELECT SUSER_SNAME()` returns the alternate account, otherwise switch design to the child-process-per-group fallback and update `design.md`
+- [x] 1.2 Spike: using a scratch script (not committed), call `LogonUser` with `LOGON32_LOGON_NEW_CREDENTIALS` and run `Invoke-Sqlcmd` inside `WindowsIdentity.RunImpersonated` against a test instance as a different Windows account; verify `SELECT SUSER_SNAME()` returns the alternate account, otherwise switch design to the child-process-per-group fallback and update `design.md`
 
 ## 2. Configuration model and shared helpers
 
@@ -23,11 +23,11 @@
 
 - [x] 4.1 Implement `scripts/Deploy-Scripts.ps1` skeleton: mandatory `-ServerGroup` (case-insensitive match, error listing valid groups), optional `-ConfigPath`, `SupportsShouldProcess`, `SqlServer` module check with install hint; verify missing parameter, unknown group and missing module behaviors
 - [x] 4.2 Implement version gating and `-WhatIf` preview (skip when server version < script `minVersion`, no connection when everything is skipped, missing script file reported as Failed); verify with a Pester test and a `-WhatIf` run against the sample config showing would-deploy/would-skip lines
-- [ ] 4.3 Implement authentication selection and execution via `Invoke-Sqlcmd` (server SQL login, group Windows credential via the technique chosen in 1.2, else current identity; configured database default `master`; `settings.trustServerCertificate` and `queryTimeoutSeconds`); verify against a test instance with each of the three authentication paths
-- [ ] 4.4 Implement failure isolation, per-server/per-script output, summary and exit code; verify with one unreachable server, one SQL error and one successful server that all are processed and exit code is 1, and that a clean run exits 0
+- [x] 4.3 Implement authentication selection and execution via `Invoke-Sqlcmd` (server SQL login, group Windows credential via the technique chosen in 1.2, else current identity; configured database default `master`; `settings.trustServerCertificate` and `queryTimeoutSeconds`); verify against a test instance with each of the three authentication paths
+- [x] 4.4 Implement failure isolation, per-server/per-script output, summary and exit code; verify with one unreachable server, one SQL error and one successful server that all are processed and exit code is 1, and that a clean run exits 0
 - [x] 4.5 Document the deployment script (parameters, authentication precedence, version gating semantics, `USE` caveat, `-WhatIf`, exit codes) in `README.md` and verify the documented commands run as written
 
 ## 5. Documentation and final integration
 
 - [x] 5.1 Complete `README.md`: scope, repository layout, prerequisites (PowerShell, git, `SqlServer` module install, execution policy), configuration steps (`Copy-Item config.json.sample config.json`, schema reference, `cmdkey` credential creation), security notes, and troubleshooting; verify a new reader can follow it from a clean clone to a successful `-WhatIf` run
-- [ ] 5.2 End-to-end check: from a clean clone copy the sample to `config.json`, run `Update-Repos.ps1`, then `Deploy-Scripts.ps1 -ServerGroup <group> -WhatIf`, then a real deployment to a test group; verify `git status` never lists `config.json` or cloned repositories
+- [x] 5.2 End-to-end check: from a clean clone copy the sample to `config.json`, run `Update-Repos.ps1`, then `Deploy-Scripts.ps1 -ServerGroup <group> -WhatIf`, then a real deployment to a test group; verify `git status` never lists `config.json` or cloned repositories
