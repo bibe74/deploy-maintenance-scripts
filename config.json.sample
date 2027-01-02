@@ -68,6 +68,12 @@
       "path": "2019\\sp_WhoIsActive.sql",
       "minVersion": 2012,
       "maxVersion": 2019
+    },
+    {
+      "repository": "sp_WhoIsActive",
+      "path": "2008\\sp_WhoIsActive.sql",
+      "minVersion": 2005,
+      "maxVersion": 2008
     }
   ]
 }
