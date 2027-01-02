@@ -7,14 +7,15 @@ PowerShell scripts that keep well-known community SQL Server scripts installed a
 - [Adam Machanic's sp_WhoIsActive](https://github.com/amachanic/sp_whoisactive)
 
 Everything is driven by a single `config.json` file that lists the Git repositories, the groups of servers (with the
-SQL Server version of each), and the script files to deploy with the minimum SQL Server version each one supports.
+SQL Server version of each), and the script files to deploy with the minimum and optional maximum SQL Server
+versions each one supports.
 
 Two scripts do the work:
 
 | Script | Purpose |
 | --- | --- |
 | `scripts\Update-Repos.ps1` | Clones every configured repository into `scripts-repos\<folder>`, or pulls it if it is already there. |
-| `scripts\Deploy-Scripts.ps1 -ServerGroup <name>` | Runs every configured script on every server of the group, skipping scripts the server's version is too old for. |
+| `scripts\Deploy-Scripts.ps1 -ServerGroup <name>` | Runs every configured script on every server of the group, skipping scripts outside the server's supported version range. |
 
 ## Repository layout
 
@@ -103,6 +104,7 @@ tests\                Pester tests
 | `scripts[].repository` | yes | Name of a configured repository. |
 | `scripts[].path` | yes | File path relative to that repository's folder. It must stay inside the folder. |
 | `scripts[].minVersion` | yes | Oldest SQL Server release year the script supports. |
+| `scripts[].maxVersion` | no | Newest SQL Server release year the script supports, inclusive. Omitted or `null` means no upper bound. Must be a four-digit release year at or above `minVersion`. |
 
 Scripts are deployed in the order listed.
 
@@ -146,8 +148,21 @@ Run `Update-Repos.ps1` first so the script files exist locally.
 ### Version gating
 
 Versions come from `config.json`, not from the servers. A script is **skipped** on a server whose `version` is lower
-than the script's `minVersion`; equal or higher versions get the script. No connection is made to a server whose
-scripts are all skipped. Keep the `version` values accurate: the script does not verify them.
+than the script's mandatory `minVersion` or higher than its optional `maxVersion`. Both bounds are inclusive:
+`minVersion <= version <= maxVersion`. Omitting `maxVersion` or setting it to `null` preserves minimum-only behavior.
+Invalid bounds are rejected during configuration validation. No connection is made to a server whose scripts
+are all skipped. Keep the `version` values accurate: the script does not verify them.
+
+For example, this illustrative script entry supports releases 2016 through 2022 only (choose bounds appropriate
+to your actual script; this is not a compatibility claim for the community scripts):
+
+```json
+{ "repository": "MaintenanceSolution", "path": "custom-maintenance.sql", "minVersion": 2016, "maxVersion": 2022 }
+```
+
+With these bounds, versions 2016, 2019, and 2022 are eligible; 2014 and 2025 are skipped. Setting both bounds to
+the same year restricts deployment to that release. Preview mode (`-WhatIf`) applies the same checks and reports
+out-of-range scripts as `WouldSkip`, with the violated bound in the reason.
 
 ### Authentication
 
@@ -162,7 +177,7 @@ For each server, the first match wins:
 - Scripts run with `Invoke-Sqlcmd` in the configured order; `GO` batch separators are honored and scripting
   variables are not expanded.
 - A script that fails (or a server that cannot be reached) does not stop the run; later scripts and servers still run.
-- Each script ends as `Deployed`, `Skipped` (version too old, or declined at a `-Confirm` prompt) or `Failed`
+- Each script ends as `Deployed`, `Skipped` (version too old or too new, or declined at a `-Confirm` prompt) or `Failed`
   (`WouldDeploy` / `WouldSkip` in `-WhatIf` mode). A summary table is printed at the end.
 - The exit code is `1` if anything failed, otherwise `0`.
 - Passwords are never printed.

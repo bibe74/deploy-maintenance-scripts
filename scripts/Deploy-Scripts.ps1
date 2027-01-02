@@ -5,7 +5,8 @@ Deploys every configured script to all servers of a server group.
 .DESCRIPTION
 For each server in the group, runs each script from config.json (in configured order) against the server's
 database (default master). A script is skipped on servers whose configured version is below the script's
-minimum version; no connection is made to a server when all scripts are skipped.
+minimum version or above its optional maximum version. Both bounds are inclusive; no connection is made
+to a server when all scripts are skipped.
 
 Authentication, in order of precedence: the server's own SQL login (username/password), the group's Windows
 credential (Windows Credential Manager target, used for Windows authentication), the current Windows identity.
@@ -120,6 +121,10 @@ foreach ($server in $group.Servers) {
         if ($server.Version -lt $script.MinVersion) {
             $status = if ($WhatIfPreference) { 'WouldSkip' } else { 'Skipped' }
             $serverResults.Add((New-DeploymentResult -Server $server.Name -Script $script.RelativePath -Status $status -Message "server version $($server.Version) is below the minimum $($script.MinVersion)"))
+        }
+        elseif ($null -ne $script.MaxVersion -and $server.Version -gt $script.MaxVersion) {
+            $status = if ($WhatIfPreference) { 'WouldSkip' } else { 'Skipped' }
+            $serverResults.Add((New-DeploymentResult -Server $server.Name -Script $script.RelativePath -Status $status -Message "server version $($server.Version) is above the maximum $($script.MaxVersion)"))
         }
         elseif (-not (Test-Path -LiteralPath $script.FullPath -PathType Leaf)) {
             $serverResults.Add((New-DeploymentResult -Server $server.Name -Script $script.RelativePath -Status Failed -Message "script file not found: $($script.FullPath). Run scripts\Update-Repos.ps1 first."))

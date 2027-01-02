@@ -116,6 +116,64 @@ Describe 'Get-DeploymentConfig' {
         $message | Should Match "'minVersion'"
     }
 
+    It 'leaves omitted and null maximum versions unbounded' {
+        $c = New-ValidConfigObject
+        $c.scripts[1].maxVersion = $null
+        $config = Get-TestConfig $c
+        $config.Scripts[0].MaxVersion | Should Be $null
+        $config.Scripts[1].MaxVersion | Should Be $null
+    }
+
+    It 'normalizes numeric and numeric-string maximum versions, including equal bounds' {
+        $c = New-ValidConfigObject
+        $c.scripts[0].maxVersion = 2022
+        $c.scripts[1].maxVersion = '2016'
+        $config = Get-TestConfig $c
+        $config.Scripts[0].MaxVersion | Should Be 2022
+        ($config.Scripts[0].MaxVersion -is [int]) | Should Be $true
+        $config.Scripts[1].MaxVersion | Should Be 2016
+        ($config.Scripts[1].MaxVersion -is [int]) | Should Be $true
+    }
+
+    It 'rejects malformed maximum versions' {
+        foreach ($value in @('', 'sixteen', 22, $true, 2019.5)) {
+            $c = New-ValidConfigObject
+            $c.scripts[0].maxVersion = $value
+            { Get-TestConfig $c } | Should Throw "Script 'a.sql' needs a 'maxVersion'"
+        }
+    }
+
+    It 'rejects a maximum below the minimum' {
+        $c = New-ValidConfigObject
+        $c.scripts[0].maxVersion = 2008
+        { Get-TestConfig $c } | Should Throw "Script 'a.sql' 'maxVersion' must be at or above 'minVersion'"
+    }
+
+    It 'still requires a valid minimum when a maximum is supplied' {
+        foreach ($value in @($null, 'sixteen')) {
+            $c = New-ValidConfigObject
+            $c.scripts[0].minVersion = $value
+            $c.scripts[0].maxVersion = 2022
+            { Get-TestConfig $c } | Should Throw "'minVersion'"
+        }
+        $c = New-ValidConfigObject
+        $c.scripts[0].Remove('minVersion')
+        $c.scripts[0].maxVersion = 2022
+        { Get-TestConfig $c } | Should Throw "'minVersion'"
+    }
+
+    It 'includes maximum version problems in the aggregate configuration error' {
+        $c = New-ValidConfigObject
+        $c.repositories[0].Remove('url')
+        $c.scripts[0].maxVersion = 'invalid'
+        $c.scripts[1].maxVersion = 2012
+        $message = $null
+        try { Get-TestConfig $c } catch { $message = $_.Exception.Message }
+        $message | Should Match "missing 'url'"
+        $message | Should Match "Script 'a.sql' needs a 'maxVersion'"
+        $message | Should Match "Script 'sub/b.sql' 'maxVersion' must be at or above 'minVersion'"
+    }
+
     It 'accepts config.json.sample unchanged' {
         $sample = Join-Path $PSScriptRoot '..\config.json.sample'
         $config = Get-DeploymentConfig -Path $sample

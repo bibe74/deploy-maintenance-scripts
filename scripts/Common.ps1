@@ -211,6 +211,7 @@ function Get-DeploymentConfig {
         $repositoryName = Get-OptionalProperty $item 'repository'
         $relativePath = Get-OptionalProperty $item 'path'
         $minVersion = Get-OptionalProperty $item 'minVersion'
+        $maxVersion = Get-OptionalProperty $item 'maxVersion'
         $label = if (Test-NonEmptyString $relativePath) { "Script '$relativePath'" } else { "Script #$index" }
         $valid = $true
 
@@ -219,6 +220,16 @@ function Get-DeploymentConfig {
         if (-not (Test-ReleaseYear $minVersion)) {
             $problems.Add("$label needs a 'minVersion' that is a four-digit release year such as 2016.")
             $valid = $false
+        }
+        if ($null -ne $maxVersion) {
+            if (-not (Test-ReleaseYear $maxVersion)) {
+                $problems.Add("$label needs a 'maxVersion' that is a four-digit release year such as 2016.")
+                $valid = $false
+            }
+            elseif ((Test-ReleaseYear $minVersion) -and [int]"$maxVersion" -lt [int]"$minVersion") {
+                $problems.Add("$label 'maxVersion' must be at or above 'minVersion'.")
+                $valid = $false
+            }
         }
         if (-not $valid) { continue }
 
@@ -240,6 +251,7 @@ function Get-DeploymentConfig {
                 Repository   = $repository.Name
                 RelativePath = $relativePath
                 MinVersion   = [int]"$minVersion"
+                MaxVersion   = if ($null -ne $maxVersion) { [int]"$maxVersion" } else { $null }
                 FullPath     = $fullPath
             })
     }

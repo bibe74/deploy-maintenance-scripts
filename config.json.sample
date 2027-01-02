@@ -50,7 +50,8 @@
     {
       "repository": "MaintenanceSolution",
       "path": "MaintenanceSolution.sql",
-      "minVersion": 2008
+      "minVersion": 2017,
+      "maxVersion": null
     },
     {
       "repository": "FirstResponderKit",
@@ -60,7 +61,13 @@
     {
       "repository": "sp_WhoIsActive",
       "path": "sp_WhoIsActive.sql",
-      "minVersion": 2008
+      "minVersion": 2022
+    },
+    {
+      "repository": "sp_WhoIsActive",
+      "path": "2019\\sp_WhoIsActive.sql",
+      "minVersion": 2012,
+      "maxVersion": 2019
     }
   ]
 }
